@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio / Code Wiki</title><link rel="stylesheet" href="style.css">
+<header><strong>❖ Folio</strong><span>Code Wiki</span><nav></nav><a href="/ppt/" target="_blank">演示稿 ↗</a></header>
+<main><section><div class="line"><b>file-service</b><select id="version"><option value="async">异步版</option><option value="sync">同步版</option></select><small id="rev"></small><button class="blue" id="build">构建 Wiki</button></div><article></article></section>
+<aside><div class="line"><b>问答实验室</b><small>MiMo v2.5 Pro</small></div>
+<textarea maxlength="500" id="query">文件上传后，什么时候才能搜到？</textarea>
+<div class="options"><select id="model"><option value="BGE">BGE 中文 · 本地</option><option>text-embedding-3-small</option><option>text-embedding-3-large</option></select><label><input id="expand" type="checkbox" checked> 关系扩展</label></div>
+<div class="options"><button id="find">仅检索</button><button class="accent" id="ask">发送给 MiMo ↗</button></div>
+<div id="status"></div><div id="answer"></div><div id="metrics"></div><details><summary>模型请求与响应</summary><pre id="trace">发送后可查看脱敏请求和响应。</pre></details><div id="proof"></div></aside></main>
+<script src="ui.js"></script></html>

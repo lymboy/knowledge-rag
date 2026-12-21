@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知识库的理论与实践 · 从全文检索到 Code Wiki</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121723;color:#11151e;font-family:"PingFang SC","Microsoft YaHei",sans-serif}body,main{display:grid;place-items:center;height:100dvh}main{width:100%;height:calc(100dvh - 62px)}#stage{width:min(100vw,calc((100dvh - 62px)*16/9));aspect-ratio:16/9;background:#f8f7f2;position:relative;container-type:inline-size;cursor:pointer;overflow:hidden;visibility:hidden}
+section{position:absolute;inset:0;background:#f8f7f2;padding:4.5cqw 5.6cqw 8.6cqw;display:flex;flex-direction:column;justify-content:center}section.cover{padding:0}.cover img{width:100%;height:100%;object-fit:contain}
+header{color:#1b46cf;font-weight:650;font-size:1.72cqw;letter-spacing:.03em;margin-bottom:1.25cqw}h1{font-size:3.75cqw;line-height:1.23;letter-spacing:-.035em;margin:0 0 2.6cqw;font-weight:780}.spread{display:grid;grid-template-columns:47cqw 1fr;align-items:center;gap:3.2cqw}.spread img{width:100%;height:30cqw;object-fit:contain}.point{font-size:1.95cqw;line-height:1.46;padding:1.15cqw 0;border-top:.11cqw solid #b8c2cd;overflow-wrap:anywhere}.point:last-child{color:#1645d2;font-weight:600}table{border-collapse:collapse;width:100%;text-align:left}th,td{font-size:1.98cqw;line-height:1.4;padding:1.45cqw 1.05cqw;border-bottom:.1cqw solid #bbc1cc}th{color:#fff;background:#1b43cd;font-weight:600}td:first-child{font-weight:600;color:#1744c9}pre{margin:0;padding:2.6cqw 3cqw;background:#14213e;color:#fbfcff;font:2.1cqw/2 Menlo,monospace}pre div:last-child{color:#a0ccff}
+.question h1{font-size:4.9cqw;margin-bottom:3cqw}.question .point{font-size:2.3cqw}.question .point:last-child{color:#d73815}
+footer{display:flex;align-items:center;gap:10px;justify-content:center;color:#fff;height:62px;width:100%;white-space:nowrap}button,a{cursor:pointer;color:#e7ebfc;background:#252e43;border:none;border-radius:6px;text-decoration:none;padding:8px 14px;font:14px system-ui}button:hover,a:hover{background:#244de2}button:disabled{opacity:.4}#count{font:14px Menlo;color:#aabbd7}a{background:#244de2}a[hidden]{display:none}aside{position:fixed;bottom:66px;background:#121c35;color:white;max-width:860px;width:94%;padding:20px 26px;border-radius:12px;font-size:19px;line-height:1.7;z-index:9;max-height:70vh;overflow:auto}aside b{color:#adcbff}
+:fullscreen #stage{width:min(100vw,177.7778dvh)}:fullscreen main{height:100dvh}:fullscreen footer{position:fixed;bottom:0;opacity:0}:fullscreen footer:hover{opacity:1}
+@media(max-width:760px){footer{gap:3px}button,a,#count{font-size:11px;padding:6px 4px}}
+</style>
+<main><div id="stage"></div></main><aside hidden></aside><footer><button id="prev">←</button><span id="count"></span><button id="next">→</button><button id="play">播放</button><button id="again">重播</button><button id="notes">讲者备注</button><button id="full">全屏</button><a hidden target="_blank">打开实验</a></footer>
+<script src="讲解.js"></script><script>
+const $=q=>document.querySelector(q),stage=$('#stage'),escapeHTML=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;')
+const types=['question','code','table'],images={}
+let i=0,step=0,playing=false,handle,interval=0,started=0,paused=0
+const max=()=>slides[i][2]==='question'?slides[i][3].length:0
+function phase(){
+ const [k,t,kind,rows,speech,minutes,demo]=slides[i]
+ $('#count').textContent=(i+1)+' / '+slides.length
+ $('#prev').disabled=i===0
+ $('#next').disabled=i===slides.length-1&&step===max()
+ $('aside').innerHTML='<b>'+minutes+' 分钟　'+(demo?'实验 · '+demo:k)+'</b><br>'+escapeHTML(speech)
+ $('a').hidden=!demo
+ $('a').href='http://127.0.0.1:8767/?tab='+encodeURIComponent(demo||'')
+ $('a').textContent='实验 · '+(demo||'')+' ↗'
+}
+function render(animate=true){
+ const [k,t,kind,rows]=slides[i],old=stage.lastElementChild
+ const el=document.createElement('section');el.className=kind
+ let body=''
+ if(kind==='cover')el.append(images.cover.cloneNode())
+ else{
+ if(kind==='table')body='<table>'+rows.map((r,j)=>'<tr>'+r.split('|').map(c=>j?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr>').join('')+'</table>'
+ else if(kind==='code')body='<pre>'+rows.map(r=>'<div>'+escapeHTML(r)+'</div>').join('')+'</pre>'
+ else{
+ const list=rows.map(r=>'<div class="point">'+escapeHTML(r)+'</div>').join('')
+ body=kind==='question'?list:'<div class="spread"><img src="images/'+kind+'.png"><div>'+list+'</div></div>'
+ }
+ el.innerHTML='<header>'+k+'</header><h1>'+escapeHTML(t)+'</h1>'+body
+ }
+ stage.append(el)
+ if(max())el.querySelectorAll('.point').forEach((p,j)=>p.style.visibility=j<step?'visible':'hidden')
+ if(animate&&old){
+ old.style.zIndex=2
+ old.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).finished.then(()=>old.remove())
+ el.querySelectorAll('.point,tr,pre div').forEach((p,j)=>p.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:390,delay:120+j*90,fill:'backwards'}))
+ }else if(old)old.remove()
+ phase()
+}
+function timer(){
+ clearTimeout(handle)
+ if(!playing)return
+ interval=paused||slides[i][5]*60000/(max()+1);paused=0;started=performance.now()
+ handle=setTimeout(()=>{if($('#next').disabled)toggle();else advance(1)},interval)
+}
+function advance(d){
+ paused=0
+ if(max()&&step+d>=0&&step+d<=max()){
+ step+=d;const e=stage.lastElementChild.querySelectorAll('.point')[d>0?step-1:step];e.style.visibility=d>0?'visible':'hidden'
+ if(d>0)e.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],400);phase()
+ }else if(slides[i+d]){i+=d;step=d<0?max():0;render()}
+ timer()
+}
+function toggle(){
+ if(playing)paused=Math.max(1,interval-(performance.now()-started))
+ playing=!playing;$('#play').textContent=playing?'暂停':'播放';timer()
+}
+function jump(n){i=n;step=0;paused=0;render();timer()}
+async function init(){
+ await Promise.all(slides.filter(r=>!types.includes(r[2])).map(async r=>{let img=new Image();images[r[2]]=img;img.src='images/'+r[2]+'.png';await img.decode()}))
+ await document.fonts.ready;render(false);stage.style.visibility='visible'
+ $('#next').onclick=stage.onclick=()=>advance(1);$('#prev').onclick=()=>advance(-1)
+ $('#play').onclick=toggle;$('#again').onclick=()=>jump(i);$('#notes').onclick=()=>$('aside').hidden=!$('aside').hidden
+ $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+ document.onkeydown=e=>{
+ if(e.key===' '){e.preventDefault();toggle()}
+ if(e.key==='ArrowRight')advance(1)
+ if(e.key==='ArrowLeft')advance(-1)
+ if(e.key==='Home')jump(0)
+ if(e.key==='End')jump(slides.length-1)
+ if(e.key.toLowerCase()==='n')$('#notes').click()
+ if(e.key.toLowerCase()==='d'&&!$('a').hidden)$('a').click()
+ }
+}
+init()
+</script></html>

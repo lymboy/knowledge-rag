@@ -1,0 +1,7 @@
+.agent-work/
+__pycache__/
+.env
+.env.*
+.DS_Store
+*.pem
+*.key
